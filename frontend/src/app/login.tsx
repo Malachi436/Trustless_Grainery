@@ -85,7 +85,7 @@ export default function LoginScreen() {
         setError('Request timeout. Please check your network connection.');
       } else if (err.message.includes('Network request failed')) {
         // Network error - unable to reach server
-        setError('Cannot connect to server. Make sure you\'re on the same network and the backend is running at http://172.20.10.3:4000');
+        setError('Cannot connect to server. Make sure the backend is running (npm run dev in the backend folder).');
       } else if (err.message.includes('Invalid credentials')) {
         // Clear error from backend - wrong phone or PIN
         setError('Invalid phone number or PIN. Please check your credentials.');

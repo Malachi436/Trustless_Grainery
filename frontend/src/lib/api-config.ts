@@ -1,60 +1,32 @@
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
-/**
- * Get the API base URL based on the current environment
- * - Static IP: Use 172.20.10.3 for your setup (configure here if needed)
- * - On physical device: Uses the local network IP from Expo manifest
- * - On web: Uses localhost
- * - On Android emulator: Uses 10.0.2.2 (special Android emulator localhost)
- */
 function getApiUrl(): string {
-  // STATIC IP OVERRIDE: Try multiple IPs for your machine
-  // The app will use the first one that works
-  const POSSIBLE_IPS = ['172.20.10.3', '192.168.109.1', '192.168.181.1'];
-  const STATIC_IP = POSSIBLE_IPS[0]; // Primary IP
-  
-  // Get debugger host from Expo Constants
-  const { manifest } = Constants;
-  // @ts-ignore - expoConfig can have debuggerHost
-  const debuggerHost = Constants.expoConfig?.hostUri || 
-                       // @ts-ignore
-                       manifest?.debuggerHost || 
-                       // @ts-ignore
-                       manifest?.hostUri;
-  
-  console.log('Platform:', Platform.OS);
-  console.log('Debugger Host:', debuggerHost);
-  console.log('Available Backend IPs:', POSSIBLE_IPS.join(', '));
-  
-  // For web, use localhost
+  // Web always uses localhost
   if (Platform.OS === 'web') {
     return 'http://localhost:4000';
   }
 
-  // If static IP is configured, use it
-  if (STATIC_IP) {
-    const apiUrl = `http://${STATIC_IP}:4000`;
-    console.log('Using static API URL:', apiUrl);
-    return apiUrl;
-  }
-
-  // For physical devices (iOS/Android), extract IP from debuggerHost
-  if (debuggerHost) {
-    // Extract IP from debuggerHost (format: "192.168.1.100:8081" or "192.168.1.100:8082")
-    const host = debuggerHost.split(':').shift();
-    const apiUrl = `http://${host}:4000`;
-    console.log('Using auto-detected API URL:', apiUrl);
-    return apiUrl;
-  }
-
-  // Fallback for Android emulator
+  // Android emulator routes localhost through a special alias
   if (Platform.OS === 'android') {
     return 'http://10.0.2.2:4000';
   }
 
-  // Last resort fallback to localhost
-  console.warn('Could not determine API URL, using localhost');
+  // iOS: auto-detect host from Expo dev server URI
+  // - Simulator: hostUri = "localhost:8081"  → http://localhost:4000
+  // - Physical device: hostUri = "192.168.x.x:8081" → http://192.168.x.x:4000
+  const hostUri =
+    Constants.expoConfig?.hostUri ||
+    // @ts-ignore - legacy Expo manifest fields
+    Constants.manifest?.debuggerHost ||
+    // @ts-ignore
+    Constants.manifest?.hostUri;
+
+  if (hostUri) {
+    const host = hostUri.split(':')[0];
+    return `http://${host}:4000`;
+  }
+
   return 'http://localhost:4000';
 }
 
